@@ -1,0 +1,87 @@
+services:
+  # ======================
+  # COURSE SERVICE (LUMEN)
+  # ======================
+  course-service:
+    build: ./course-service
+    container_name: course-service
+    restart: always
+    ports:
+      - "8001:8000"
+    depends_on:
+      - course-db
+    networks:
+      - micro-network
+
+  course-db:
+    image: postgres:15-alpine
+    container_name: course-db
+    environment:
+      POSTGRES_DB: course_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_course:/var/lib/postgresql/data
+    networks:
+      - micro-network
+
+  # ======================
+  # REVIEW SERVICE (NODE)
+  # ======================
+  review-service:
+    build: ./review-service
+    container_name: review-service
+    restart: always
+    ports:
+      - "8002:3000"
+    environment:
+      DB_HOST: review-db
+      DB_USER: root
+      DB_PASSWORD: password
+      DB_NAME: review_db
+    depends_on:
+      - review-db
+    networks:
+      - micro-network
+
+  review-db:
+    image: mysql:8.0
+    container_name: review-db
+    restart: always
+    environment:
+      MYSQL_DATABASE: review_db
+      MYSQL_ROOT_PASSWORD: password
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysqldata_review:/var/lib/mysql
+    networks:
+      - micro-network
+
+  # ======================
+  # FRONTEND
+  # ======================
+  frontend:
+    image: nginx:alpine
+    container_name: frontend-web-1
+    restart: always
+    ports:
+      - "8080:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    networks:
+      - micro-network
+    depends_on:
+      - course-service
+      - review-service  
+
+networks:
+  micro-network:
+    driver: bridge
+
+volumes:
+  pgdata_course:
+  mysqldata_review:
+  
